@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PII Redactor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>PII Redactor</h1>
+    <form id="uploadForm">
+      <label for="fileInput" class="file-label">Upload PDF or DOCX</label>
+      <input type="file" id="fileInput" accept=".pdf,.docx" required />
+      <button type="submit">Analyze</button>
+    </form>
+    <div id="results" class="hidden">
+      <h2>Detected PII Entities</h2>
+      <div id="entitiesList"></div>
+      <button id="redactBtn">Redact Selected</button>
+    </div>
+    <div id="downloadSection" class="hidden">
+      <h2>Redacted Document Ready</h2>
+      <a id="downloadLink" href="#" download>Download Redacted File</a>
+    </div>
+    <div id="loader" class="hidden">Processing...</div>
+    <div id="error" class="hidden"></div>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

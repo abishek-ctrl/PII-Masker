@@ -1,70 +1,45 @@
-import io
-import json
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
-from typing import List, Dict
-
-# Document processing libraries
-import fitz  # PyMuPDF
-from docx import Document
-from docx.text.paragraph import Paragraph
-from docx.text.run import Run
-
-# ML Model libraries
-from transformers import pipeline
-
-# --- Application Setup ---
+import os
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from app.api import router as api_router
 
 app = FastAPI(
-    title="Automated Document Redaction Service",
-    description="A professional API to detect and redact PII from PDF and DOCX documents.",
-    version="2.0.0",
+    title="Document Redaction Thru BERT",
+    description="API to detect and redact PII from PDF and DOCX documents.",
+    version="1.0",
 )
 
-from fastapi.middleware.cors import CORSMiddleware
-
-# ... after app = FastAPI(...)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows all origins
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_methods=["*"],  # Allows all methods
-    allow_headers=["*"],  # Allows all headers
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
-model_cache = {}
+frontend_path = os.path.join(os.path.dirname(__file__), "frontend")
+if os.path.exists(frontend_path):
+    app.mount("/static", StaticFiles(directory=frontend_path), name="static")
 
-# --- Pydantic Models for API Data Structure ---
+    @app.get("/", include_in_schema=False)
+    async def serve_index():
+        return FileResponse(os.path.join(frontend_path, "index.html"))
 
-class Entity(BaseModel):
-    text: str
-    label: str
-    location: List[Dict] = Field(..., description="Location data for each word in the entity.")
-    # Example for PDF: [{"page": 0, "bbox": [x0, y0, x1, y1]}]
-    # Example for DOCX: [{"p_idx": 5, "r_idx": 2}]
+app.include_router(api_router)
 
-class AnalysisResponse(BaseModel):
-    filename: str
-    entities: List[Entity]
-
-class RedactRequest(BaseModel):
-    entities_to_redact: List[Entity]
-
-# --- Model Loading (at startup) ---
-
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
 @app.on_event("startup")
 def load_model():
-    """Load the NER model into memory at application startup for performance."""
     print("Loading NER model...")
-    model_id = "abishekcodes/distil-new-ner"
+    model_id = "abishekcodes/bert-new-ner"
     model_cache["ner_pipeline"] = pipeline("ner", model=model_id, aggregation_strategy="max")
     print("NER model loaded successfully.")
 
-# --- Helper Functions for Document Processing ---
-
 def process_pdf(file_stream: io.BytesIO):
-    """Extracts text and builds a detailed character-to-word map for a PDF."""
     doc = fitz.open(stream=file_stream, filetype="pdf")
     full_text = ""
     char_map = []
@@ -72,48 +47,38 @@ def process_pdf(file_stream: io.BytesIO):
         words = page.get_text("words")
         for word in words:
             x0, y0, x1, y1, word_text = word[:5]
-            location_info = {"page": page_num, "bbox": [x0, y0, x1, y1]}
-            # Map each character in the word to its location
+            location_info = {"page": page_num, "bbox": (x0, y0, x1, y1)}
             for char in word_text:
                 char_map.append(location_info)
-            char_map.extend([None] * len(" ")) # Account for spaces
+            char_map.extend([None] * len(" "))
             full_text += word_text + " "
     doc.close()
     return full_text.strip(), char_map
 
-def process_pdf(file_stream: io.BytesIO):
-    """Extracts text and builds a detailed character-to-word map for a PDF."""
-    doc = fitz.open(stream=file_stream, filetype="pdf")
+def process_docx(file_stream: io.BytesIO):
+    doc = Document(file_stream)
     full_text = ""
     char_map = []
-    for page_num, page in enumerate(doc):
-        words = page.get_text("words")
-        for word in words:
-            x0, y0, x1, y1, word_text = word[:5]
-            
-            location_info = {"page": page_num, "bbox": (x0, y0, x1, y1)}
-            
-            for char in word_text:
+    for p_idx, para in enumerate(doc.paragraphs):
+        for r_idx, run in enumerate(para.runs):
+            location_info = {"p_idx": p_idx, "r_idx": r_idx}
+            for _ in run.text:
                 char_map.append(location_info)
-            char_map.extend([None] * len(" ")) # Account for spaces
-            full_text += word_text + " "
-    doc.close()
+            full_text += run.text
+        char_map.append(None)
+        full_text += "\n"
     return full_text.strip(), char_map
 
 def map_ner_results(ner_results, char_map):
-    """Maps NER character indices to the detailed locations from the char_map."""
     entities = []
     for result in ner_results:
         start, end = result['start'], result['end']
-        
-        # Collect all unique locations for the characters in the entity
         unique_locations = {}
         for i in range(start, end):
             if i < len(char_map) and char_map[i]:
                 loc_tuple = tuple(sorted(char_map[i].items()))
                 if loc_tuple not in unique_locations:
                     unique_locations[loc_tuple] = char_map[i]
-
         if unique_locations:
             entities.append(Entity(
                 text=result['word'],
@@ -121,47 +86,6 @@ def map_ner_results(ner_results, char_map):
                 location=list(unique_locations.values())
             ))
     return entities
-
-
-def process_docx(file_stream: io.BytesIO):
-    """Extract text and build a character-to-location map for a DOCX.
-
-    The returned full_text is a string concatenation of paragraph texts separated
-    by newlines. The char_map is a list where each index corresponds to the
-    character at the same index in full_text. Characters that don't have a
-    meaningful location (spaces/newlines) are represented by None.
-    """
-    doc = Document(file_stream)
-    full_text_parts = []
-    char_map = []
-
-    for p_idx, para in enumerate(doc.paragraphs):
-        para_parts = []
-        for r_idx, run in enumerate(para.runs):
-            run_text = run.text or ""
-            if not run_text:
-                continue
-            # Location for each character in this run
-            loc = {"p_idx": p_idx, "r_idx": r_idx}
-            for _ in run_text:
-                char_map.append(loc)
-            # We add a single space between runs when building the text
-            para_parts.append(run_text)
-            char_map.append(None)  # space between runs
-
-        if para_parts:
-            paragraph_text = " ".join(para_parts)
-            full_text_parts.append(paragraph_text)
-            char_map.append(None)
-
-    full_text = "\n".join(full_text_parts).strip()
-    # Trim any trailing char_map entries that don't correspond to characters
-    if len(char_map) > len(full_text):
-        char_map = char_map[:len(full_text)]
-
-    return full_text, char_map
-
-# --- API Endpoints ---
 
 @app.post("/analyze", response_model=AnalysisResponse)
 async def analyze_document(file: UploadFile = File(...)):
@@ -201,7 +125,10 @@ async def redact_document(file: UploadFile = File(...), entities_to_redact_json:
             for loc in entity.location:
                 page = doc[loc['page']]
                 page.add_redact_annot(loc['bbox'], fill=(0, 0, 0))
-        doc.apply_redactions()
+        
+        for page in doc:
+            page.apply_redactions()
+        
         doc.save(output_buffer)
         doc.close()
         media_type = "application/pdf"
@@ -212,11 +139,9 @@ async def redact_document(file: UploadFile = File(...), entities_to_redact_json:
         for entity in request_data.entities_to_redact:
             for loc in entity.location:
                 p_idx, r_idx = loc['p_idx'], loc['r_idx']
-                # Create a unique identifier for the run to avoid redacting it multiple times
                 run_id = (p_idx, r_idx)
-                if run_id not in redacted_runs:
+                if run_id not in redacted_runs and p_idx < len(doc.paragraphs) and r_idx < len(doc.paragraphs[p_idx].runs):
                     run_to_redact = doc.paragraphs[p_idx].runs[r_idx]
-                    # Replace text with block characters of the same length
                     run_to_redact.text = '█' * len(run_to_redact.text)
                     redacted_runs.add(run_id)
         doc.save(output_buffer)
@@ -231,3 +156,15 @@ async def redact_document(file: UploadFile = File(...), entities_to_redact_json:
         media_type=media_type,
         headers={"Content-Disposition": f"attachment; filename=redacted_{file.filename}"}
     )
+
+frontend_path = os.path.join(os.path.dirname(__file__), "frontend")
+if os.path.exists(frontend_path):
+    app.mount("/static", StaticFiles(directory=frontend_path), name="static")
+
+    @app.get("/", include_in_schema=False)
+    async def serve_index():
+        return FileResponse(os.path.join(frontend_path, "index.html"))
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
