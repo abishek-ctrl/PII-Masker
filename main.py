@@ -1,9 +1,11 @@
 import os
-from fastapi import FastAPI
+from fastapi import FastAPI, UploadFile, File, HTTPException, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from app.api import router as api_router
+from app.models import Entity, AnalysisResponse, RedactRequest
+import io
 
 app = FastAPI(
     title="Document Redaction Thru BERT",
@@ -35,7 +37,7 @@ if __name__ == "__main__":
 @app.on_event("startup")
 def load_model():
     print("Loading NER model...")
-    model_id = "abishekcodes/bert-new-ner"
+    model_id = "abishekcodes/pii_model"
     model_cache["ner_pipeline"] = pipeline("ner", model=model_id, aggregation_strategy="max")
     print("NER model loaded successfully.")
 

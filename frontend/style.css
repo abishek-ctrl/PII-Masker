@@ -1,115 +1,256 @@
+/* Header and Logo */
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.logo-circle {
+  width: 56px;
+  height: 56px;
+  background: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+  color: #fff;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 8px rgba(67,206,162,0.18);
+}
+.subtitle {
+  color: #6b7280;
+  font-size: 1.08rem;
+  margin-top: 2px;
+  margin-bottom: 0;
+  text-align: center;
+}
+
+/* Drag and Drop */
+.drag-area {
+  border: 2px dashed #43cea2;
+  background: rgba(67,206,162,0.07);
+  padding: 24px 0;
+  border-radius: 10px;
+  width: 100%;
+  text-align: center;
+  margin-bottom: 10px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.drag-area.dragover {
+  border-color: #ee0979;
+  background: rgba(238,9,121,0.07);
+}
+#dragText {
+  color: #2563eb;
+  font-size: 1.08rem;
+  font-weight: 500;
+}
+
+/* Preview Tabs */
+.preview-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(67,206,162,0.08);
+}
+.tab-btn {
+  flex: 1;
+  padding: 12px 0;
+  background: #f1f5f9;
+  color: #185a9d;
+  border: none;
+  font-weight: 600;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.tab-btn.active {
+  background: linear-gradient(90deg, #43cea2 0%, #185a9d 100%);
+  color: #fff;
+}
+
+/* Preview Panes */
+.preview-content {
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+  background: #fff;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 2px 8px rgba(67,206,162,0.08);
+  min-height: 320px;
+  margin-bottom: 18px;
+}
+.preview-pane {
+  flex: 1;
+  padding: 18px 12px;
+  overflow: auto;
+  min-height: 320px;
+  max-height: 480px;
+  background: #181c24;
+  color: #f3f6fa;
+  border-radius: 0 0 8px 8px;
+  border-right: 1px solid #232946;
+}
+.preview-pane:last-child {
+  border-right: none;
+}
 body {
   font-family: 'Segoe UI', Arial, sans-serif;
-  background: #f6f8fa;
+  background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
   margin: 0;
   padding: 0;
+  min-height: 100vh;
 }
+
 .container {
   max-width: 540px;
-  margin: 40px auto;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
-  padding: 32px 28px 28px 28px;
+  margin: 48px auto;
+  background: rgba(255,255,255,0.95);
+  border-radius: 18px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.14);
+  padding: 38px 32px 32px 32px;
+  position: relative;
+  overflow: hidden;
 }
+
 h1 {
   text-align: center;
-  color: #2d3748;
-  margin-bottom: 24px;
+  color: #3b0764;
+  margin-bottom: 28px;
+  font-size: 2.2rem;
+  letter-spacing: 1px;
+  font-weight: 700;
+  background: linear-gradient(90deg, #ff6a00 0%, #ee0979 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
+
 form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
   align-items: center;
 }
+
 .file-label {
-  background: #3182ce;
+  background: linear-gradient(90deg, #43cea2 0%, #185a9d 100%);
   color: #fff;
-  padding: 10px 18px;
-  border-radius: 6px;
+  padding: 12px 22px;
+  border-radius: 8px;
   cursor: pointer;
-  margin-bottom: 8px;
-  font-weight: 500;
-  transition: background 0.2s;
+  margin-bottom: 10px;
+  font-weight: 600;
+  font-size: 1.08rem;
+  box-shadow: 0 2px 8px rgba(67,206,162,0.12);
+  transition: background 0.2s, transform 0.2s;
 }
 .file-label:hover {
-  background: #2563eb;
+  background: linear-gradient(90deg, #185a9d 0%, #43cea2 100%);
+  transform: scale(1.04);
 }
+
 input[type="file"] {
   display: none;
 }
+
 button {
-  background: #2563eb;
+  background: linear-gradient(90deg, #ee0979 0%, #ff6a00 100%);
   color: #fff;
   border: none;
-  border-radius: 6px;
-  padding: 10px 22px;
-  font-size: 1rem;
-  font-weight: 500;
+  border-radius: 8px;
+  padding: 12px 28px;
+  font-size: 1.08rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
+  box-shadow: 0 2px 8px rgba(238,9,121,0.10);
+  transition: background 0.2s, transform 0.2s;
 }
 button:hover {
-  background: #1e40af;
+  background: linear-gradient(90deg, #ff6a00 0%, #ee0979 100%);
+  transform: scale(1.04);
 }
+
 #results, #downloadSection {
-  margin-top: 32px;
+  margin-top: 36px;
 }
+
 #entitiesList {
-  margin: 18px 0 12px 0;
+  margin: 20px 0 14px 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
+
 .entity-item {
   display: flex;
   align-items: center;
-  background: #f1f5f9;
-  border-radius: 6px;
-  padding: 8px 12px;
-  gap: 12px;
-  font-size: 1rem;
+  background: linear-gradient(90deg, #232946 0%, #181c24 100%);
+  border-radius: 8px;
+  padding: 10px 16px;
+  gap: 14px;
+  font-size: 1.04rem;
+  box-shadow: 0 1px 4px rgba(67,206,162,0.10);
 }
+
 .entity-label {
-  background: #fed7aa;
-  color: #b45309;
-  border-radius: 4px;
-  padding: 2px 8px;
-  font-size: 0.95em;
-  font-weight: 500;
+  background: linear-gradient(90deg, #ff6a00 0%, #ee0979 100%);
+  color: #fff;
+  border-radius: 5px;
+  padding: 3px 10px;
+  font-size: 1em;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(255, 215, 0, 0.10);
 }
+
 .entity-checkbox {
-  accent-color: #2563eb;
+  accent-color: #43cea2;
+  width: 18px;
+  height: 18px;
 }
+
 #loader {
   text-align: center;
-  color: #2563eb;
-  font-size: 1.1rem;
-  margin-top: 24px;
+  color: #43cea2;
+  font-size: 1.15rem;
+  margin-top: 28px;
+  font-weight: 600;
+  letter-spacing: 1px;
 }
+
 #downloadLink {
   display: inline-block;
-  background: #059669;
+  background: linear-gradient(90deg, #43cea2 0%, #185a9d 100%);
   color: #fff;
-  padding: 10px 20px;
-  border-radius: 6px;
+  padding: 12px 24px;
+  border-radius: 8px;
   text-decoration: none;
-  font-weight: 500;
-  margin-top: 10px;
-  transition: background 0.2s;
+  font-weight: 600;
+  margin-top: 12px;
+  font-size: 1.08rem;
+  box-shadow: 0 2px 8px rgba(67,206,162,0.18);
+  transition: background 0.2s, transform 0.2s;
 }
 #downloadLink:hover {
-  background: #047857;
+  background: linear-gradient(90deg, #185a9d 0%, #43cea2 100%);
+  transform: scale(1.04);
 }
+
 #error {
-  color: #dc2626;
-  background: #fee2e2;
-  border-radius: 6px;
-  padding: 10px 16px;
-  margin-top: 18px;
+  color: #ff6a00;
+  background: linear-gradient(90deg, #232946 0%, #181c24 100%);
+  border-radius: 8px;
+  padding: 12px 18px;
+  margin-top: 20px;
   text-align: center;
+  font-weight: 600;
+  font-size: 1.05rem;
+  box-shadow: 0 1px 4px rgba(220,38,38,0.08);
 }
+
 .hidden {
   display: none;
 }

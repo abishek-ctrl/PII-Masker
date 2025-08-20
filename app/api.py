@@ -17,7 +17,7 @@ model_cache = {}
 
 @router.on_event("startup")
 def load_model():
-    model_id = "abishekcodes/bert-new-ner"
+    model_id = "abishekcodes/pii_model"
     model_cache["ner_pipeline"] = pipeline("ner", model=model_id, aggregation_strategy="max")
 
 @router.post("/analyze", response_model=AnalysisResponse)
@@ -38,10 +38,20 @@ async def analyze_document(file: UploadFile = File(...)):
 
 @router.post("/redact")
 async def redact_document(file: UploadFile = File(...), entities_to_redact_json: str = Form(...)):
+    import logging
     try:
-        request_data = RedactRequest(entities_to_redact=json.loads(entities_to_redact_json))
-    except (json.JSONDecodeError, TypeError):
+        entities_data = json.loads(entities_to_redact_json)
+    except (json.JSONDecodeError, TypeError) as e:
+        logging.error(f"JSON decode error: {e}. Received: {entities_to_redact_json}")
         raise HTTPException(status_code=400, detail="Invalid JSON format for entities.")
+    if not isinstance(entities_data, list):
+        logging.error(f"entities_to_redact_json is not a list: {entities_data}")
+        raise HTTPException(status_code=422, detail="entities_to_redact_json must be a list of entities.")
+    try:
+        request_data = RedactRequest(entities_to_redact=entities_data)
+    except Exception as e:
+        logging.error(f"RedactRequest validation error: {e}. Data: {entities_data}")
+        raise HTTPException(status_code=422, detail=f"RedactRequest validation error: {str(e)}")
     file_content = await file.read()
     file_stream = io.BytesIO(file_content)
     output_buffer = io.BytesIO()

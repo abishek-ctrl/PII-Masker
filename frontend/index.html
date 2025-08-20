@@ -5,19 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PII Redactor</title>
   <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.js"></script>
 </head>
 <body>
   <div class="container">
-    <h1>PII Redactor</h1>
-    <form id="uploadForm">
-      <label for="fileInput" class="file-label">Upload PDF or DOCX</label>
-      <input type="file" id="fileInput" accept=".pdf,.docx" required />
-      <button type="submit">Analyze</button>
+    <header class="header">
+      <div class="logo-circle">🔒</div>
+      <h1>PII Redactor</h1>
+      <p class="subtitle">Upload, preview, and redact sensitive info from your documents.</p>
+    </header>
+    <form id="uploadForm" class="upload-form">
+      <label for="fileInput" class="file-label drag-area" id="dragArea">
+        <span id="dragText">Drag & drop PDF or DOCX here, or click to select</span>
+        <input type="file" id="fileInput" accept=".pdf,.docx" required />
+      </label>
+      <button type="submit" id="analyzeBtn">Analyze</button>
     </form>
     <div id="results" class="hidden">
       <h2>Detected PII Entities</h2>
       <div id="entitiesList"></div>
       <button id="redactBtn">Redact Selected</button>
+    </div>
+    <div id="previewSection" class="hidden">
+      <div class="preview-tabs">
+        <button class="tab-btn active" id="tabOriginal">Original Preview</button>
+        <button class="tab-btn" id="tabRedacted">Redacted Preview</button>
+      </div>
+      <div class="preview-content">
+        <div id="originalPreview" class="preview-pane"></div>
+        <div id="redactedPreview" class="preview-pane hidden"></div>
+      </div>
     </div>
     <div id="downloadSection" class="hidden">
       <h2>Redacted Document Ready</h2>
