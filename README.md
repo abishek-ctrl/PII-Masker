@@ -1,11 +1,11 @@
-# PII Masker for Docs
+# PII Masker for Documents
 
-A Web Application to detect and redact Personally Identifiable Information (PII) from PDF and DOCX documents using a BERT-based NER model.
+A Web Application to detect and redact Personally Identifiable Information (PII) from PDF and DOCX documents using a DistilBERT-based NER model.
 
 ## Features
 - Upload PDF or DOCX files for PII detection
 - Redact detected PII in documents
-- Simple frontend for file upload and download
+- React frontend for file upload and download of redacted docs.
 
 ## Project Structure
 - `main.py`: FastAPI app entry point
@@ -15,7 +15,7 @@ A Web Application to detect and redact Personally Identifiable Information (PII)
 - `frontend/`: Static frontend files
 
 ## Requirements
-- Python 3.8+
+- Python 3.9+
 - pip install -r requirements.txt (FastAPI, transformers, PyMuPDF, python-docx, etc.)
 
 ## Usage
@@ -23,7 +23,12 @@ A Web Application to detect and redact Personally Identifiable Information (PII)
    ```sh
    python main.py
    ```
-2. Open your browser at `http://localhost:8000/` for the frontend.
+2. Then go the frontend folder, and then:
+   ```sh
+   npm start
+   ```
 
 ## Update
 - Simple frontend added for file upload and download.
+- ReactJS frontend added and modified with preview and download buttons as well.
+- DistilBERT retrained with ID based extractions as well.

@@ -11,7 +11,6 @@ from transformers import pipeline
 from docx import Document
 import fitz
 
-# Configure logging
 logging.basicConfig(level=logging.INFO)
 
 router = APIRouter()
@@ -19,12 +18,11 @@ model_cache = {}
 
 @router.on_event("startup")
 def load_model():
-    model_id = "abishekcodes/pii_model"
+    model_id = "abishekcodes/distil-ner-context-v3"
     model_cache["ner_pipeline"] = pipeline("ner", model=model_id, aggregation_strategy="max")
 
 @router.post("/analyze", response_model=AnalysisResponse)
 async def analyze_document(file: UploadFile = File(...)):
-    # ... (no changes in this function)
     file_content = await file.read()
     file_stream = io.BytesIO(file_content)
     if file.filename.endswith(".pdf"):
@@ -42,16 +40,13 @@ async def analyze_document(file: UploadFile = File(...)):
 
 @router.post("/redact")
 async def redact_document(file: UploadFile = File(...), entities_to_redact_json: str = Form(...)):
-    # ROOT CAUSE FIX: Added extensive logging and specific error handling for the 422 error
     logging.info(f"Received /redact request for file: {file.filename}")
     logging.info(f"Received entities JSON string: {entities_to_redact_json}")
 
     try:
         entities_data = json.loads(entities_to_redact_json)
         if not isinstance(entities_data, list):
-            raise TypeError("Entities data is not a list.")
-        
-        # This is where the 422 error was happening. We now validate with a clear error message.
+            raise TypeError("Entities data is not a list.")        
         request_data = RedactRequest(entities_to_redact=entities_data)
 
     except (json.JSONDecodeError, TypeError) as e:

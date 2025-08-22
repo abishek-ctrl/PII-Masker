@@ -7,11 +7,9 @@ from app.api import router as api_router
 
 app = FastAPI(
     title="PII Masker for Docs",
-    description="An API to detect and redact Personally Identifiable Information (PII) from PDF and DOCX documents using a BERT-based NER model.",
-    version="1.0",
+    version="2.0",
 )
 
-# --- Middleware ---
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -20,22 +18,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- API Router ---
-# All API logic is now cleanly handled by the router from app/api.py
 app.include_router(api_router)
 
-# --- Frontend Serving ---
-frontend_path = os.path.join(os.path.dirname(__file__), "frontend")
-if os.path.exists(frontend_path):
-    # Mount the 'static' directory to serve frontend files like CSS and JS
-    app.mount("/static", StaticFiles(directory=frontend_path), name="static")
+frontend_build_path = os.path.join(os.path.dirname(__file__), "frontend", "build")
 
-    # Serve the main index.html for the root URL
-    @app.get("/", include_in_schema=False)
-    async def serve_index():
-        return FileResponse(os.path.join(frontend_path, "index.html"))
+if os.path.exists(frontend_build_path):
+    app.mount("/", StaticFiles(directory=frontend_build_path, html=True), name="static")
 
-# --- Main Entry Point ---
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
